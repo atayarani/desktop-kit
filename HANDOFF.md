@@ -59,12 +59,28 @@ For unreleased changes, use a temporary Go workspace with all three modules. Bef
 - `companion.ValidExtensionOrigin(origin)` checks for an exact `chrome-extension://<32 lowercase a-p characters>` origin.
 - `companion.ReadPrivateFile(path, maxBytes)` reads a non-symlink regular file with `mode & 0077 == 0` and an `os.SameFile` check up to `maxBytes`. It preserves `os.ErrNotExist` for missing files.
 
-Integration call sites (requires Desktop Kit `v0.2.0` or later once published):
+Integration call sites (Desktop Kit `v0.2.0` or later):
 
 - Character Cabinet: `cmd/ccm-companion/main.go` (`ListenLoopback`, `ValidExtensionOrigin`, `ReadPrivateFile(path, 128)`), `cmd/ccm-companion/backup.go` (`ListenLoopback` after keeping the `port < 1` check), and `cmd/cabinet-desktop/main.go` (`ReadPrivateFile(path, 128)`).
 - Whiskers: `cmd/whiskers-companion/main.go` (`ListenLoopback`, `ValidExtensionOrigin`) and `cmd/whiskers-companion/token.go` (`ReadPrivateFile(path, 65)` after keeping the absolute-path and env checks).
 
 Keep token formats, token generation, allowed routes, CORS headers, timeouts, and access rules separate in each app.
+
+## Ghostty themes
+
+[ghostty.mjs](web/appearance/ghostty.mjs) owns color parsing, validation, luminance, and contrast. Keep file size limits, preference keys, controls, CSS, and default themes in each consumer.
+
+| Consumer | Pinned copy | Local UI |
+|---|---|---|
+| Character Cabinet desktop | `cmd/cabinet-desktop/web/ghostty.mjs` | `web/appearance.js` in the desktop command |
+| Character Cabinet extension | `extension/ghostty.js` | `extension/theme.js` and `extension/ui.js` |
+| Whiskers desktop and popup | `extension/palette.mjs` | `extension/ghostty.mjs` |
+
+Each repository commits an identical copy of the module, including its MIT notice. Whiskers embeds both modules in Go and includes both in its extension build. No build reads a sibling checkout or downloads JavaScript.
+
+To update a copy, use the source from a specific Desktop Kit commit. Record the commit beside the import. Compare the copy with the original using `cmp`. The JavaScript revision is independent of the Go module version.
+
+`parseGhosttyTheme(text)` returns the full palette. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
 
 ## Later work
 
@@ -73,13 +89,12 @@ Extract one behavior at a time. Keep it in the app if only one app needs it. Pat
 | Directory | Compare | What to share or preserve |
 |---|---|---|
 | `desktop/` | `cmd/cabinet-desktop/main.go` against `cmd/whiskers-desktop/main.go` | Compare Wails asset serving and macOS window behavior. Keep services, file pickers, and launch modes in each app. |
-| `web/appearance/` | Cabinet `cmd/cabinet-desktop/web/appearance.js` and `appearance.test.cjs` against Whiskers `cmd/whiskers-desktop/web/static/style.css` | Reuse the Ghostty parser and contrast checks if Whiskers adds theme import. Keep separate preference keys. |
 | `web/styles/` | Cabinet `web/theme.css` against Whiskers `web/static/style.css` under each desktop command | Agree on common CSS variable names before sharing rules. Preserve each app's default palette and visible keyboard focus. |
 | `web/components/` | Cabinet `web/manager.js` against Whiskers `web/static/app.js` under each desktop command | Compare search and sort controls. Keep card pagination, bookmark filters, and collection state local. |
 | `extension/` | `../character-cabinet-extension/extension/client.js` against Whiskers `extension/popup.js` | Compare fetch options and error handling. Keep credentials, pairing checks, and browser permissions separate. |
 | `scripts/` | Cabinet `Makefile` and `scripts/{build-desktop,build-dmg}.sh` against Whiskers `scripts/{build-app,build-dmg,package-desktop}.sh` | Compare DMG license collection, `Info.plist` checks, ad-hoc signing, and `hdiutil` verification. Keep Cabinet's icon build and `update-desktop` flow separate from Whiskers' portable notices and launch helpers. Test only in temporary directories. |
 
-For web changes, decide how each app will package versioned assets before moving files. Go's `//go:embed` cannot read a sibling checkout. Both apps must build independently. Keep generated Wails bindings in the app that owns them.
+Keep generated Wails bindings in the app that owns them.
 
 Do not move SQLite, card imports, artwork, lorebooks, Markdown vault access, or bookmark management into Desktop Kit. Never share tokens between apps.
 
@@ -97,11 +112,12 @@ go test -race ./...
 
 For dependency or packaging changes, build both DMGs with `GOWORK=off` and verify that each bundle contains `Contents/Resources/licenses/github.com/atayarani/desktop-kit/LICENSE`. Character Cabinet's `mise exec -- make ci` runs `make check` and writes `dist/Character-Cabinet-0.0.0-macos-<arch>.dmg`. Whiskers' `sh scripts/build-dmg.sh <new-output-directory>` writes into a new temporary directory.
 
-For extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
+For theme or extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
 
 ```sh
+node --test web/appearance/ghostty.test.mjs
 (cd ../character-cabinet-extension && node check.mjs)
-(cd ../whiskers && node --test tests/extension.test.cjs)
+(cd ../whiskers && node --test tests/*.test.cjs)
 ```
 
 Use disposable libraries, test vaults, and synthetic credentials. Do not restart installed services, replace installed apps, access live data, or change browser profiles without approval.

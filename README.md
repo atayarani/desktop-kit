@@ -2,7 +2,7 @@
 
 Desktop Kit is a Go library for desktop apps that connect to a local companion process. Its [HTTP client](client/client.go) bypasses proxies and returns redirect responses without contacting the redirect target. Its [companion package](companion/companion.go) provides numeric loopback binding, exact Chrome extension origin validation, and private file reads.
 
-The library requires Go 1.26 or later. It uses only the Go standard library.
+The Go packages require Go 1.26 or later and use only the standard library. The [Ghostty theme parser](web/appearance/ghostty.mjs) runs independently in JavaScript.
 
 ## Usage
 
@@ -53,17 +53,29 @@ func start(port int, origin, tokenPath string) error {
 
 **Each app keeps its own token format, routes, CORS policy, and timeouts.**
 
+### Ghostty themes
+
+```js
+import { parseGhosttyTheme } from './web/appearance/ghostty.mjs';
+
+const colors = parseGhosttyTheme('background = 111111\nforeground = 222222');
+// colors.foreground is '#ffffff' because the supplied text has insufficient contrast.
+```
+
+The parser reads colors only. It never opens included files. It selects text colors with at least 4.5:1 contrast against their corresponding palette backgrounds. Each app controls its own CSS, file picker, and saved preferences.
+
 ## Tests
 
-Run the [client tests](client/client_test.go) and [companion tests](companion/companion_test.go) from the repository root:
+Run the Go and JavaScript tests from the repository root:
 
 ```sh
 go test -race ./...
+node --test web/appearance/ghostty.test.mjs
 ```
 
 The tests use temporary HTTP servers and temporary files. Neither Character Cabinet nor Whiskers needs to run.
 
-[CI](.github/workflows/ci.yml) runs `go vet` and the race tests on pushes and pull requests.
+[CI](.github/workflows/ci.yml) runs `go vet`, the race tests, and the parser tests on pushes and pull requests.
 
 ## Releases
 
