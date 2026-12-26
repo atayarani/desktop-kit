@@ -4,7 +4,7 @@ Desktop Kit shares a [local HTTP client](client/client.go) between Character Cab
 
 ## Module version and packaging
 
-Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Whiskers requires a license file for each dependency, so its packaging script rejects `v0.1.0`.
+Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Both apps' macOS DMG scripts copy a license file for each compiled dependency, so both reject `v0.1.0`.
 
 Pin the approved release in each app's `go.mod`. Commit the matching checksums in `go.sum`. Keep the Whiskers dependency list in `THIRD_PARTY_NOTICES.md` current.
 
@@ -63,7 +63,7 @@ Extract one behavior at a time. Keep it in the app if only one app needs it. Pat
 | `web/styles/` | Cabinet `web/theme.css` against Whiskers `web/static/style.css` under each desktop command | Agree on common CSS variable names before sharing rules. Preserve each app's default palette and visible keyboard focus. |
 | `web/components/` | Cabinet `web/manager.js` against Whiskers `web/static/app.js` under each desktop command | Compare search and sort controls. Keep card pagination, bookmark filters, and collection state local. |
 | `extension/` | `../character-cabinet-extension/extension/client.js` against Whiskers `extension/popup.js` | Compare fetch options and error handling. Keep credentials, pairing checks, and browser permissions separate. |
-| `scripts/` | Cabinet `Makefile` against Whiskers `scripts/build-dmg.sh` and `scripts/package-desktop.sh` | Compare bundle validation and signing. Cabinet updates an installed app. Whiskers builds a new bundle. Test only in temporary directories. |
+| `scripts/` | Cabinet `Makefile` and `scripts/{build-desktop,build-dmg}.sh` against Whiskers `scripts/{build-app,build-dmg,package-desktop}.sh` | Compare DMG license collection, `Info.plist` checks, ad-hoc signing, and `hdiutil` verification. Keep Cabinet's icon build and `update-desktop` flow separate from Whiskers' portable notices and launch helpers. Test only in temporary directories. |
 
 For web changes, decide how each app will package versioned assets before moving files. Go's `//go:embed` cannot read a sibling checkout. Both apps must build independently. Keep generated Wails bindings in the app that owns them.
 
@@ -71,21 +71,21 @@ Do not move SQLite, card imports, artwork, lorebooks, Markdown vault access, or 
 
 ## Verification
 
-Run these commands from `desktop-kit/` on macOS with the Go and Wails prerequisites for both apps.
+Run these commands from `desktop-kit/` on macOS with the Go, Node.js, and Wails prerequisites for both apps.
 
 ```sh
 go test -race ./...
-(cd ../character-cabinet && mise exec -- go test -race ./...)
-(cd ../character-cabinet && mise exec -- go test -tags desktop ./cmd/cabinet-desktop)
-(cd ../whiskers && go test -race ./...)
+(cd ../character-cabinet && mise exec -- make check)
+(cd ../whiskers && go mod verify && go test -race ./...)
 ```
 
-For Whiskers dependency changes, build the DMG in a temporary directory with `GOWORK=off`. Check that the bundle contains `Contents/Resources/licenses/github.com/atayarani/desktop-kit/LICENSE`.
+`make check` forces `GOWORK=off` and runs Character Cabinet's Go, desktop Node.js, and updater checks. For unreleased Go workspace tests in Character Cabinet, run `mise exec -- go test -race -tags desktop ./...` directly instead.
 
-For web or extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
+For dependency or packaging changes, build both DMGs with `GOWORK=off` and verify that each bundle contains `Contents/Resources/licenses/github.com/atayarani/desktop-kit/LICENSE`. Character Cabinet's `mise exec -- make ci` runs `make check` and writes `dist/Character-Cabinet-0.0.0-macos-<arch>.dmg`. Whiskers' `sh scripts/build-dmg.sh <new-output-directory>` writes into a new temporary directory.
+
+For extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
 
 ```sh
-(cd ../character-cabinet && node --test cmd/cabinet-desktop/*.test.cjs)
 (cd ../character-cabinet-extension && node check.mjs)
 (cd ../whiskers && node --test tests/extension.test.cjs)
 ```
