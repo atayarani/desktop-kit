@@ -80,7 +80,7 @@ Each repository commits an identical copy of the module, including its MIT notic
 
 To update a copy, use the source from a specific Desktop Kit commit. Record the commit beside the import. Compare the copy with the original using `cmp`. The JavaScript revision is independent of the Go module version.
 
-`parseGhosttyTheme(text)` returns the full palette. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
+`parseGhosttyTheme(text, defaults)` returns the full palette. An app can supply `dark` and `light` defaults for `danger`, `success`, and `warning`. The parser prefers readable ANSI colors and otherwise uses a readable default or the foreground. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
 
 ## Later work
 

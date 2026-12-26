@@ -49,11 +49,11 @@ function readable(background, ...candidates) {
 }
 
 // Only read color settings. Never resolve config-file or other includes.
-export function parseGhosttyTheme(text) {
+export function parseGhosttyTheme(text, defaults) {
   const options = new Map();
   const palette = new Map();
   for (const line of text.split(/\r?\n/)) {
-    const setting = /^\s*([a-z-]+)\s*=\s*(.*?)\s*$/.exec(line);
+    const setting = /^([a-z-]+)\s*=\s*(.*)$/.exec(line.trim());
     if (!setting) continue;
     const [, key, value] = setting;
     if (key === 'palette') {
@@ -70,7 +70,7 @@ export function parseGhosttyTheme(text) {
   if (!background || !original) throw new Error('Invalid Ghostty theme colors. Use hexadecimal background and foreground colors.');
   const foreground = readable(background, original);
   const accent = readable(background, hex(options.get('cursor-color')), palette.get(4), palette.get(12), palette.get(6), foreground);
-  const dark = colorScheme(background) === 'dark';
+  const fallback = defaults?.[colorScheme(background)];
   function selection(key) {
     const value = options.get(key);
     if (value === 'cell-foreground') return original;
@@ -83,9 +83,9 @@ export function parseGhosttyTheme(text) {
     'accent-text': readable(accent),
     'selection-bg': selectionBG,
     'selection-fg': readable(selectionBG, selection('selection-foreground'), background),
-    danger: readable(background, palette.get(1), palette.get(9), dark ? '#f87171' : '#b91c1c', foreground),
-    success: readable(background, palette.get(2), palette.get(10), dark ? '#4ade80' : '#166534', foreground),
-    warning: readable(background, palette.get(3), palette.get(11), dark ? '#fbbf24' : '#92400e', foreground),
+    danger: readable(background, palette.get(1), palette.get(9), hex(fallback?.danger), foreground),
+    success: readable(background, palette.get(2), palette.get(10), hex(fallback?.success), foreground),
+    warning: readable(background, palette.get(3), palette.get(11), hex(fallback?.warning), foreground),
   };
 }
 

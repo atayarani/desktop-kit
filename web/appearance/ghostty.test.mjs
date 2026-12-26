@@ -31,6 +31,15 @@ test('rejects missing or unsafe required colors and ignores invalid optional val
   assert.equal(colors.accent, colors.foreground);
 });
 
+test('prefers ANSI colors, then readable app defaults, then the foreground', () => {
+  const defaults = { dark: { warning: '#ffff00', danger: '#111111' } };
+  const colors = parseGhosttyTheme(dark, defaults);
+  assert.equal(colors.warning, '#ffff00');
+  assert.equal(colors.danger, colors.foreground);
+  assert.equal(parseGhosttyTheme(dark).warning, colors.foreground);
+  assert.equal(parseGhosttyTheme(dark + 'palette = 11 = ffcc00', defaults).warning, '#ffcc00');
+});
+
 test('uses 4.5:1 without rounding, including selection text and accent text', () => {
   const light = 'background=ffffff\nforeground=777777\n';
   const colors = parseGhosttyTheme(light + 'cursor-color=767676\nselection-background=aaaaaa\nselection-foreground=bbbbbb');
