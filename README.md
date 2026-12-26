@@ -51,3 +51,7 @@ The current Go module path supports stable tags of the form `v0.MINOR.PATCH` or 
 ## Integration
 
 See the [implementation handoff](HANDOFF.md) for the Character Cabinet and Whiskers integration steps, release requirements, and planned work.
+
+## License
+
+Desktop Kit uses the [MIT License](LICENSE).

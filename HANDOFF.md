@@ -1,10 +1,14 @@
 # Desktop Kit — implementation handoff
 
-Desktop Kit will share code between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
+Desktop Kit shares a [local HTTP client](client/client.go) between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
 
-**Current state:** The Go 1.26 module contains the [local HTTP client](client/client.go) and its [tests](client/client_test.go). Both apps passed the workspace checks in temporary copies. Neither app depends on a published version yet. The other directories mark possible later work.
+## Module version and packaging
 
-## Integrate the local HTTP client
+Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Whiskers requires a license file for each dependency, so its packaging script rejects `v0.1.0`.
+
+Pin the approved release in each app's `go.mod`. Commit the matching checksums in `go.sum`. Keep the Whiskers dependency list in `THIRD_PARTY_NOTICES.md` current.
+
+## Local HTTP client
 
 `client.NewLocal` bypasses proxies and returns the original redirect response without following it. Each app constructs its own `127.0.0.1` URL and checks the companion's identity.
 
@@ -15,9 +19,9 @@ Read these files before editing:
 - `../whiskers/SECURITY.md` explains which operations need credentials.
 - `../whiskers/cmd/whiskers-desktop/bookmarks.go` defines `newBookmarkView`, `List`, `validateSnapshot`, and `Move`.
 
-For local tests, use a temporary Go workspace with all three modules. Import `kitclient "github.com/atayarani/desktop-kit/client"` in both apps.
+Both apps import `kitclient "github.com/atayarani/desktop-kit/client"`.
 
-Character Cabinet (`internal/libraryclient/client.go`, remove the `net` import):
+Character Cabinet (`internal/libraryclient/client.go`):
 
 ```go
 localHTTP = kitclient.NewLocal(kitclient.Timeouts{
@@ -45,7 +49,7 @@ The shared client uses only the Go standard library. Keep the following differen
 
 **Acceptance:** Neither client sends a request to a proxy or a redirect target. Both apps still reject the wrong data source. The Whiskers portable build still works without a running service.
 
-Before merging either app change, publish an approved module version that both apps can fetch. Pin that version in each app. Repeat the tests with `GOWORK=off`. Never commit a local `replace` path or a workspace that requires sibling checkouts.
+For unreleased changes, use a temporary Go workspace with all three modules. Before merging, pin an approved published version in each app. Repeat the tests with `GOWORK=off`. Never commit a local `replace` path or a workspace that requires sibling checkouts.
 
 ## Later work
 
@@ -75,6 +79,8 @@ go test -race ./...
 (cd ../character-cabinet && mise exec -- go test -tags desktop ./cmd/cabinet-desktop)
 (cd ../whiskers && go test -race ./...)
 ```
+
+For Whiskers dependency changes, build the DMG in a temporary directory with `GOWORK=off`. Check that the bundle contains `Contents/Resources/licenses/github.com/atayarani/desktop-kit/LICENSE`.
 
 For web or extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
 
