@@ -1,0 +1,89 @@
+# Desktop Kit — implementation handoff
+
+Desktop Kit will share code between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
+
+**Current state:** The Go 1.26 module contains the [local HTTP client](client/client.go) and its [tests](client/client_test.go). Both apps passed the workspace checks in temporary copies. Neither app depends on a published version yet. The other directories mark possible later work.
+
+## Integrate the local HTTP client
+
+`client.NewLocal` bypasses proxies and returns the original redirect response without following it. Each app constructs its own `127.0.0.1` URL and checks the companion's identity.
+
+Read these files before editing:
+
+- `../character-cabinet/CONTEXT.md` explains ownership and live-data restrictions.
+- `../character-cabinet/internal/libraryclient/client.go` defines `localHTTP`, `Connect`, and the library identity checks.
+- `../whiskers/SECURITY.md` explains which operations need credentials.
+- `../whiskers/cmd/whiskers-desktop/bookmarks.go` defines `newBookmarkView`, `List`, `validateSnapshot`, and `Move`.
+
+For local tests, use a temporary Go workspace with all three modules. Import `kitclient "github.com/atayarani/desktop-kit/client"` in both apps.
+
+Character Cabinet (`internal/libraryclient/client.go`, remove the `net` import):
+
+```go
+localHTTP = kitclient.NewLocal(kitclient.Timeouts{
+    Request:  2 * time.Minute,
+    Dial:     3 * time.Second,
+    IdleConn: 90 * time.Second,
+})
+```
+
+Whiskers (`cmd/whiskers-desktop/bookmarks.go`, in `newBookmarkView`):
+
+```go
+client: kitclient.NewLocal(kitclient.Timeouts{Request: 5 * time.Second}),
+```
+
+The shared client uses only the Go standard library. Keep the following differences in the apps:
+
+| Behavior | Character Cabinet | Whiskers |
+|---|---|---|
+| Request timeout | 2 minutes, with a 3-second dial timeout | 5 seconds |
+| Server identity | Checks API version and pins `X-CCM-Library-ID` | Checks the expected vault path in the snapshot |
+| Response limits | 16 MiB for JSON, separate limits for assets | 8 MiB for the bookmark snapshot |
+| Credentials | Requires a bearer token for library requests | Local reads need no token. Capture and desktop writes use separate tokens. |
+| Offline operation | Desktop connects to the running companion | Portable Finder build uses a helper without a listener |
+
+**Acceptance:** Neither client sends a request to a proxy or a redirect target. Both apps still reject the wrong data source. The Whiskers portable build still works without a running service.
+
+Before merging either app change, publish an approved module version that both apps can fetch. Pin that version in each app. Repeat the tests with `GOWORK=off`. Never commit a local `replace` path or a workspace that requires sibling checkouts.
+
+## Later work
+
+Extract one behavior at a time. Keep it in the app if only one app needs it. Paths below start at the named app's root.
+
+| Directory | Compare | What to share or preserve |
+|---|---|---|
+| `companion/` | Cabinet `cmd/ccm-companion/main.go` and `internal/api/api.go` against Whiskers `cmd/whiskers-companion/{main,token,capture}.go` | Start with private token-file reads, exact extension-origin checks, and loopback binding. Keep token formats, allowed routes, timeouts, and access rules separate. |
+| `desktop/` | `cmd/cabinet-desktop/main.go` against `cmd/whiskers-desktop/main.go` | Compare Wails asset serving and macOS window behavior. Keep services, file pickers, and launch modes in each app. |
+| `web/appearance/` | Cabinet `cmd/cabinet-desktop/web/appearance.js` and `appearance.test.cjs` against Whiskers `cmd/whiskers-desktop/web/static/style.css` | Reuse the Ghostty parser and contrast checks if Whiskers adds theme import. Keep separate preference keys. |
+| `web/styles/` | Cabinet `web/theme.css` against Whiskers `web/static/style.css` under each desktop command | Agree on common CSS variable names before sharing rules. Preserve each app's default palette and visible keyboard focus. |
+| `web/components/` | Cabinet `web/manager.js` against Whiskers `web/static/app.js` under each desktop command | Compare search and sort controls. Keep card pagination, bookmark filters, and collection state local. |
+| `extension/` | `../character-cabinet-extension/extension/client.js` against Whiskers `extension/popup.js` | Compare fetch options and error handling. Keep credentials, pairing checks, and browser permissions separate. |
+| `scripts/` | Cabinet `Makefile` against Whiskers `scripts/build-dmg.sh` and `scripts/package-desktop.sh` | Compare bundle validation and signing. Cabinet updates an installed app. Whiskers builds a new bundle. Test only in temporary directories. |
+
+For web changes, decide how each app will package versioned assets before moving files. Go's `//go:embed` cannot read a sibling checkout. Both apps must build independently. Keep generated Wails bindings in the app that owns them.
+
+Do not move SQLite, card imports, artwork, lorebooks, Markdown vault access, or bookmark management into Desktop Kit. Never share tokens between apps.
+
+## Verification
+
+Run these commands from `desktop-kit/` on macOS with the Go and Wails prerequisites for both apps.
+
+```sh
+go test -race ./...
+(cd ../character-cabinet && mise exec -- go test -race ./...)
+(cd ../character-cabinet && mise exec -- go test -tags desktop ./cmd/cabinet-desktop)
+(cd ../whiskers && go test -race ./...)
+```
+
+For web or extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
+
+```sh
+(cd ../character-cabinet && node --test cmd/cabinet-desktop/*.test.cjs)
+(cd ../character-cabinet-extension && node check.mjs)
+(cd ../whiskers && node --test tests/extension.test.cjs)
+```
+
+Use disposable libraries, test vaults, and synthetic credentials. Do not restart installed services, replace installed apps, access live data, or change browser profiles without approval.
+
+Record the files changed in each repository, the test results, and any checks you could not run. Distinguish local workspace results from independent builds.
