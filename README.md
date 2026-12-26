@@ -1,10 +1,12 @@
 # Desktop Kit
 
-Desktop Kit is a Go library for desktop apps that connect to a local companion process. Its [HTTP client](client/client.go) bypasses proxies and returns redirect responses without contacting the redirect target.
+Desktop Kit is a Go library for desktop apps that connect to a local companion process. Its [HTTP client](client/client.go) bypasses proxies and returns redirect responses without contacting the redirect target. Its [companion package](companion/companion.go) provides numeric loopback binding, exact Chrome extension origin validation, and private file reads.
 
 The library requires Go 1.26 or later. It uses only the Go standard library.
 
 ## Usage
+
+### Local HTTP client
 
 ```go
 package desktop
@@ -24,15 +26,42 @@ var companion = client.NewLocal(client.Timeouts{
 
 **The client does not restrict the destination.** Your app must supply a loopback URL such as `http://127.0.0.1:8080`. Your app also handles credentials, companion identity checks, and response size limits.
 
+### Companion helpers
+
+```go
+package main
+
+import "github.com/atayarani/desktop-kit/companion"
+
+func start(port int, origin, tokenPath string) error {
+	if origin != "" && !companion.ValidExtensionOrigin(origin) {
+		// Reject origins that are not an exact chrome-extension://<32 a-p chars>.
+	}
+	ln, err := companion.ListenLoopback(port)
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
+	tokenBytes, err := companion.ReadPrivateFile(tokenPath, 128)
+	// Validate the token format and serve on ln.
+	_, _ = tokenBytes, err
+	return nil
+}
+```
+
+`ListenLoopback` binds numeric IPv4 `127.0.0.1` for ports `0..65535`. `ValidExtensionOrigin` checks for an exact `chrome-extension://<32 lowercase a-p characters>` origin without a path or trailing slash. `ReadPrivateFile` reads a regular file with `mode & 0077 == 0` up to a byte limit and rejects symlinks, special files, and files swapped during open.
+
+**Each app keeps its own token format, routes, CORS policy, and timeouts.**
+
 ## Tests
 
-Run the [client tests](client/client_test.go) from the repository root:
+Run the [client tests](client/client_test.go) and [companion tests](companion/companion_test.go) from the repository root:
 
 ```sh
 go test -race ./...
 ```
 
-The tests use temporary HTTP servers. Neither Character Cabinet nor Whiskers needs to run.
+The tests use temporary HTTP servers and temporary files. Neither Character Cabinet nor Whiskers needs to run.
 
 [CI](.github/workflows/ci.yml) runs `go vet` and the race tests on pushes and pull requests.
 

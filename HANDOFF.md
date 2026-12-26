@@ -1,6 +1,6 @@
 # Desktop Kit — implementation handoff
 
-Desktop Kit shares a [local HTTP client](client/client.go) between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
+Desktop Kit shares a [local HTTP client](client/client.go) and [companion security helpers](companion/companion.go) between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
 
 ## Module version and packaging
 
@@ -51,13 +51,27 @@ The shared client uses only the Go standard library. Keep the following differen
 
 For unreleased changes, use a temporary Go workspace with all three modules. Before merging, pin an approved published version in each app. Repeat the tests with `GOWORK=off`. Never commit a local `replace` path or a workspace that requires sibling checkouts.
 
+## Companion helpers
+
+`companion` provides three shared security helpers using only the Go standard library:
+
+- `companion.ListenLoopback(port)` validates ports `0..65535` and binds `tcp4` on `127.0.0.1`.
+- `companion.ValidExtensionOrigin(origin)` checks for an exact `chrome-extension://<32 lowercase a-p characters>` origin.
+- `companion.ReadPrivateFile(path, maxBytes)` reads a non-symlink regular file with `mode & 0077 == 0` and an `os.SameFile` check up to `maxBytes`. It preserves `os.ErrNotExist` for missing files.
+
+Integration call sites (requires Desktop Kit `v0.2.0` or later once published):
+
+- Character Cabinet: `cmd/ccm-companion/main.go` (`ListenLoopback`, `ValidExtensionOrigin`, `ReadPrivateFile(path, 128)`), `cmd/ccm-companion/backup.go` (`ListenLoopback` after keeping the `port < 1` check), and `cmd/cabinet-desktop/main.go` (`ReadPrivateFile(path, 128)`).
+- Whiskers: `cmd/whiskers-companion/main.go` (`ListenLoopback`, `ValidExtensionOrigin`) and `cmd/whiskers-companion/token.go` (`ReadPrivateFile(path, 65)` after keeping the absolute-path and env checks).
+
+Keep token formats, token generation, allowed routes, CORS headers, timeouts, and access rules separate in each app.
+
 ## Later work
 
 Extract one behavior at a time. Keep it in the app if only one app needs it. Paths below start at the named app's root.
 
 | Directory | Compare | What to share or preserve |
 |---|---|---|
-| `companion/` | Cabinet `cmd/ccm-companion/main.go` and `internal/api/api.go` against Whiskers `cmd/whiskers-companion/{main,token,capture}.go` | Start with private token-file reads, exact extension-origin checks, and loopback binding. Keep token formats, allowed routes, timeouts, and access rules separate. |
 | `desktop/` | `cmd/cabinet-desktop/main.go` against `cmd/whiskers-desktop/main.go` | Compare Wails asset serving and macOS window behavior. Keep services, file pickers, and launch modes in each app. |
 | `web/appearance/` | Cabinet `cmd/cabinet-desktop/web/appearance.js` and `appearance.test.cjs` against Whiskers `cmd/whiskers-desktop/web/static/style.css` | Reuse the Ghostty parser and contrast checks if Whiskers adds theme import. Keep separate preference keys. |
 | `web/styles/` | Cabinet `web/theme.css` against Whiskers `web/static/style.css` under each desktop command | Agree on common CSS variable names before sharing rules. Preserve each app's default palette and visible keyboard focus. |
