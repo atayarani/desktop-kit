@@ -34,6 +34,20 @@ go test -race ./...
 
 The tests use temporary HTTP servers. Neither Character Cabinet nor Whiskers needs to run.
 
+[CI](.github/workflows/ci.yml) runs `go vet` and the race tests on pushes and pull requests.
+
+## Releases
+
+1. Open **Actions → Release → Run workflow** on GitHub.
+2. Select `main`.
+3. Enter a new version, for example `v0.1.0`.
+4. Select **Approve publishing this version from main**.
+5. Click **Run workflow**.
+
+The [release workflow](.github/workflows/release.yml) runs CI again before it tags the tested commit and creates a GitHub Release. Without approval, it runs only the checks. For separate reviewer approval, configure required reviewers on the `release` environment.
+
+The current Go module path supports stable tags of the form `v0.MINOR.PATCH` or `v1.MINOR.PATCH`. The workflow never replaces an existing tag.
+
 ## Integration
 
 See the [implementation handoff](HANDOFF.md) for the Character Cabinet and Whiskers integration steps, release requirements, and planned work.

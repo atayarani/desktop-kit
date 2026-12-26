@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New Go module version (e.g. v0.1.0)
+        type: string
+        required: true
+      approve:
+        description: Approve publishing this version from main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.approve
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the tested commit and publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          # This module path has no /v2 or higher major version suffix.
+          if [[ ! "$VERSION" =~ ^v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected v0.MINOR.PATCH or v1.MINOR.PATCH without leading zeros."
+            exit 1
+          fi
+
+          # Create the tag only if it does not exist. Never reuse or move a tag.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" --silent \
+            -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA"
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes
