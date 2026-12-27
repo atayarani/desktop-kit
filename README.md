@@ -91,7 +91,7 @@ The current Go module path supports stable tags of the form `v0.MINOR.PATCH` or 
 
 ## Integration
 
-See the [implementation handoff](HANDOFF.md) for the Character Cabinet and Whiskers integration steps, release requirements, and planned work.
+See the [integration guide](INTEGRATION.md) for the Character Cabinet and Whiskers integration steps, release requirements, and extraction candidates.
 
 ## License
 

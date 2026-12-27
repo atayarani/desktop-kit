@@ -1,4 +1,4 @@
-# Desktop Kit — implementation handoff
+# Desktop Kit integration guide
 
 Desktop Kit shares a [local HTTP client](client/client.go) and [companion security helpers](companion/companion.go) between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
 
@@ -88,9 +88,9 @@ To update a copy, use the source from the tagged Desktop Kit commit. Record the 
 
 `parseGhosttyTheme(text, defaults)` returns the full palette. An app can supply `dark` and `light` defaults for `danger`, `success`, and `warning`. The parser prefers readable ANSI colors and otherwise uses a readable default or the foreground. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
 
-## Later work
+## Extraction candidates
 
-Extract one behavior at a time. Keep it in the app if only one app needs it. Paths below start at the named app's root.
+These candidates are not planned work. Extract one behavior at a time when both apps need the same change. Paths below start at the named app's root.
 
 | Directory | Compare | What to share or preserve |
 |---|---|---|
