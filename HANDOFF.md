@@ -2,6 +2,12 @@
 
 Desktop Kit shares a [local HTTP client](client/client.go) and [companion security helpers](companion/companion.go) between Character Cabinet and Whiskers. Each app keeps its own desktop binary, companion process, credentials, data, and release cycle.
 
+## Release versions
+
+Desktop Kit uses one repository-wide release tag for Go and JavaScript. State in the release notes whether Go code, JavaScript code, or both changed. Each consumer updates its dependency only when it needs the changes. App and extension release versions stay separate from the Desktop Kit tag.
+
+For `v0.3.0`, update the JavaScript copy but keep the Go dependency on `v0.2.0`. The Go code did not change.
+
 ## Module version and packaging
 
 Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Both apps' macOS DMG scripts copy a license file for each compiled dependency, so both reject `v0.1.0`.
@@ -78,7 +84,7 @@ Keep token formats, token generation, allowed routes, CORS headers, timeouts, an
 
 Each repository commits an identical copy of the module, including its MIT notice. Whiskers embeds both modules in Go and includes both in its extension build. No build reads a sibling checkout or downloads JavaScript.
 
-To update a copy, use the source from a specific Desktop Kit commit. Record the commit beside the import. Compare the copy with the original using `cmp`. The JavaScript revision is independent of the Go module version.
+To update a copy, use the source from the tagged Desktop Kit commit. Record the release tag and the commit ID beside the import. Compare the copy with the original using `cmp`. The Go dependency and the JavaScript copy can use different Desktop Kit tags.
 
 `parseGhosttyTheme(text, defaults)` returns the full palette. An app can supply `dark` and `light` defaults for `danger`, `success`, and `warning`. The parser prefers readable ANSI colors and otherwise uses a readable default or the foreground. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
 
