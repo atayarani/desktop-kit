@@ -8,6 +8,8 @@ Desktop Kit uses one repository-wide release tag for Go and JavaScript. State in
 
 For `v0.3.0`, update the JavaScript copy but keep the Go dependency on `v0.2.0`. The Go code did not change.
 
+For `v0.4.0`, copy `web/tags/tags.mjs` and keep the Go dependency on `v0.2.0`. The Go code did not change.
+
 ## Module version and packaging
 
 Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Both apps' macOS DMG scripts copy a license file for each compiled dependency, so both reject `v0.1.0`.
@@ -81,12 +83,26 @@ Keep token formats, token generation, allowed routes, CORS headers, timeouts, an
 | Character Cabinet desktop | `cmd/cabinet-desktop/web/ghostty.mjs` | `web/appearance.js` in the desktop command |
 | Character Cabinet extension | `extension/ghostty.js` | `extension/theme.js` and `extension/ui.js` |
 | Whiskers desktop and popup | `extension/palette.mjs` | `extension/ghostty.mjs` |
+| YouTube Playlist Tools desktop | `cmd/playlist-desktop/web/ghostty.mjs` | `cmd/playlist-desktop/web/appearance.js` |
 
 Each repository commits an identical copy of the module, including its MIT notice. Whiskers embeds both modules in Go and includes both in its extension build. No build reads a sibling checkout or downloads JavaScript.
 
 To update a copy, use the source from the tagged Desktop Kit commit. Record the release tag and the commit ID beside the import. Compare the copy with the original using `cmp`. The Go dependency and the JavaScript copy can use different Desktop Kit tags.
 
 `parseGhosttyTheme(text, defaults)` returns the full palette. An app can supply `dark` and `light` defaults for `danger`, `success`, and `warning`. The parser prefers readable ANSI colors and otherwise uses a readable default or the foreground. `restoreGhosttyColors(colors, roles)` validates the app's saved fields and repairs low contrast without rewriting storage. Each role list includes foreground, background, accent, accent text and both selection colors.
+
+## Tag helpers
+
+[tags.mjs](web/tags/tags.mjs) owns tag key normalization (`tagKey`), sorting (`sortTags`), filter state (`createTagFilterState`), and DOM controllers (`mountTagFilter`, `mountTagList`, `mountTagManager`). Each app keeps its own storage backend, tag rules, RPC calls, bulk selection, preview formatting, and single-app math (such as Character Cabinet's `related` and `similar` scoring and Whiskers' tag cloud).
+
+| Consumer | Pinned copy | Local UI |
+|---|---|---|
+| Character Cabinet desktop | `cmd/cabinet-desktop/web/tags.js` | `cmd/cabinet-desktop/web/tagsearch.js` |
+| Character Cabinet extension | `extension/tags.js` | `extension/tagsearch.js` (identical copy) |
+| Whiskers desktop | `cmd/whiskers-desktop/web/static/tags.mjs` | `tag-manager.mjs` and `app.js` under `cmd/whiskers-desktop/web/static/` |
+| YouTube Playlist Tools desktop | `cmd/playlist-desktop/web/tags.mjs` | `cmd/playlist-desktop/web/app.js` |
+
+Record `// Desktop Kit v0.4.0 (<commit>) · web/tags/tags.mjs` beside each local `import`. Compare every copy with `cmp`.
 
 ## Extraction candidates
 
@@ -121,9 +137,10 @@ For dependency or packaging changes, build both DMGs with `GOWORK=off` and verif
 For theme or extension changes, run the relevant checks. The Cabinet extension check requires Node.js 26 or later.
 
 ```sh
-node --test web/appearance/ghostty.test.mjs
+node --test web/appearance/ghostty.test.mjs web/tags/tags.test.mjs
 (cd ../character-cabinet-extension && node check.mjs)
-(cd ../whiskers && node --test tests/*.test.cjs)
+(cd ../whiskers && node --test tests/*.test.cjs cmd/whiskers-desktop/web/static/*.test.mjs)
+(cd ../youtube-playlist-tools && mise exec -- make test && GOWORK=off mise exec -- go mod verify)
 ```
 
 Use disposable libraries, test vaults, and synthetic credentials. Do not restart installed services, replace installed apps, access live data, or change browser profiles without approval.

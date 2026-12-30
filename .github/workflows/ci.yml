@@ -22,5 +22,6 @@ jobs:
         with:
           install_args: go node
       - run: node --test web/appearance/ghostty.test.mjs
+      - run: node --test web/tags/tags.test.mjs
       - run: go vet ./...
       - run: go test -race ./...

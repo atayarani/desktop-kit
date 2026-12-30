@@ -2,7 +2,7 @@
 
 Desktop Kit is a Go library for desktop apps that connect to a local companion process. Its [HTTP client](client/client.go) bypasses proxies and returns redirect responses without contacting the redirect target. Its [companion package](companion/companion.go) provides numeric loopback binding, exact Chrome extension origin validation, and private file reads.
 
-The Go packages require Go 1.26 or later and use only the standard library. The [Ghostty theme parser](web/appearance/ghostty.mjs) runs independently in JavaScript.
+The Go packages require Go 1.26 or later and use only the standard library. The [Ghostty theme parser](web/appearance/ghostty.mjs) and [shared tag helpers](web/tags/tags.mjs) run independently in JavaScript.
 
 ## Usage
 
@@ -64,13 +64,25 @@ const colors = parseGhosttyTheme('background = 111111\nforeground = 222222');
 
 The parser reads colors only. It never opens included files. It selects text colors with at least 4.5:1 contrast against their corresponding palette backgrounds. Each app controls its own CSS, file picker, and saved preferences.
 
+### Tag helpers
+
+```js
+import { createTagFilterState, sortTags, tagKey } from './web/tags/tags.mjs';
+
+const filters = createTagFilterState();
+filters.add('Go', 'include');
+filters.applyChange('rename', 'go', 'Golang');
+```
+
+[tags.mjs](web/tags/tags.mjs) provides `tagKey`, `sortTags`, `createTagFilterState`, `mountTagFilter`, `mountTagList`, and `mountTagManager` without external dependencies. It never uses `.innerHTML`, `eval`, or `new Function`. Each app keeps its own storage backend, tag naming rules, preview diffs, and RPC calls.
+
 ## Tests
 
 Run the Go and JavaScript tests from the repository root:
 
 ```sh
 go test -race ./...
-node --test web/appearance/ghostty.test.mjs
+node --test web/appearance/ghostty.test.mjs web/tags/tags.test.mjs
 ```
 
 The tests use temporary HTTP servers and temporary files. Neither Character Cabinet nor Whiskers needs to run.
