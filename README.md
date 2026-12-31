@@ -62,7 +62,7 @@ const colors = parseGhosttyTheme('background = 111111\nforeground = 222222');
 // colors.foreground is '#ffffff' because the supplied text has insufficient contrast.
 ```
 
-The parser reads colors only. It never opens included files. It selects text colors with at least 4.5:1 contrast against their corresponding palette backgrounds. Each app controls its own CSS, file picker, and saved preferences.
+The parser reads colors only. It never opens included files. It selects text colors with at least 4.5:1 contrast against their corresponding palette backgrounds. The appearance controller supports multiple saved themes, migration, and theme controls. Each app keeps its own CSS, storage adapter, and palette defaults.
 
 ### Tag helpers
 

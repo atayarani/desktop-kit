@@ -10,6 +10,8 @@ For `v0.3.0`, update the JavaScript copy but keep the Go dependency on `v0.2.0`.
 
 For `v0.4.0`, copy `web/tags/tags.mjs` and keep the Go dependency on `v0.2.0`. The Go code did not change.
 
+For `v0.5.0`, copy `web/appearance/ghostty.mjs` and keep the Go dependency on `v0.2.0`. The Go code did not change.
+
 ## Module version and packaging
 
 Use Desktop Kit `v0.1.1` or later. This is the first version that includes the [MIT license](LICENSE). Both apps' macOS DMG scripts copy a license file for each compiled dependency, so both reject `v0.1.0`.
@@ -76,7 +78,7 @@ Keep token formats, token generation, allowed routes, CORS headers, timeouts, an
 
 ## Ghostty themes
 
-[ghostty.mjs](web/appearance/ghostty.mjs) owns color parsing, validation, luminance, and contrast. Keep file size limits, preference keys, controls, CSS, and default themes in each consumer.
+[ghostty.mjs](web/appearance/ghostty.mjs) owns color parsing, validation, luminance, contrast, appearance state, and the shared appearance controller. Each consumer supplies its controls, storage adapter, CSS, and default themes.
 
 | Consumer | Pinned copy | Local UI |
 |---|---|---|
@@ -84,6 +86,7 @@ Keep token formats, token generation, allowed routes, CORS headers, timeouts, an
 | Character Cabinet extension | `extension/ghostty.js` | `extension/theme.js` and `extension/ui.js` |
 | Whiskers desktop and popup | `extension/palette.mjs` | `extension/ghostty.mjs` |
 | YouTube Playlist Tools desktop | `cmd/playlist-desktop/web/ghostty.mjs` | `cmd/playlist-desktop/web/appearance.js` |
+| YouTube Playlist Tools extension | `extension/palette.mjs` | `extension/ghostty.mjs` |
 
 Each repository commits an identical copy of the module, including its MIT notice. Whiskers embeds both modules in Go and includes both in its extension build. No build reads a sibling checkout or downloads JavaScript.
 
